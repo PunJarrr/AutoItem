@@ -5,10 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
+First release.
+
 ### Added
 
-- Anonymous usage statistics through bStats: server count, Minecraft version, server software, and which triggers are turned on. Turn it off with `metrics: false` in `config.yml` (restart needed), or for every plugin in `plugins/bStats/config.yml`.
-- Project setup: Gradle build, test servers (Paper 1.21.1, 1.21.11, 26.2 and Folia 26.2), design spec.
 - When you place your last block, or eat or drink your last item, the slot is refilled with an identical stack from your inventory (main inventory first, smallest stack first, then the hotbar). Works for the main hand and the offhand.
 - Stews, potions, honey bottles and milk leave their bowl, bottle or bucket in your inventory instead of in the refilled slot: it takes the place of the stack that was moved in, so it never drops and never lands in your hand.
 - `config.yml` with every option documented: triggers, `sources.hotbar`, `ignored-items` (material names or `#tags`), the `remainders` table and `disabled-worlds`. Invalid values, unknown items and typos in keys are reported in the console with the key path, and the default is used.
@@ -25,4 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A quiet pickup sound and an action-bar message after each refill. Both can be turned off (`feedback.sound`, `feedback.action-bar`), and the message is set in `messages.refilled` (MiniMessage, `<item>` shows the item's name).
 - Pick block, choosing a villager trade and the recipe book in the same tick as a use don't cause a refill.
 - Supports Paper (and forks) 1.21 through 26.3, and Folia 1.21.4 through 26.3.
-- Folia support.
+- Anonymous usage statistics through bStats: server count, Minecraft version, server software, and which triggers are turned on. Turn it off with `metrics: false` in `config.yml` (restart needed), or for every plugin in `plugins/bStats/config.yml`.
+
+[Unreleased]: https://github.com/PunJarrr/AutoItem/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/PunJarrr/AutoItem/releases/tag/v1.0.0

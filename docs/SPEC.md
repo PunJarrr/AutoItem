@@ -427,13 +427,12 @@ Automated coverage: the unit and MockBukkit tests below, plus `tools/bot` (a Min
 
 ## 9. Open questions
 
-Answered before M1:
+Answered:
 
 - **Folia:** yes, via entity schedulers (§2 Threading).
 - **Armor and elytra re-equip:** not in v1.
 - **Published predecessor:** none; `~/IdeaProjects/AutoItem_old` was never released. Names follow this spec.
+- **Listing name:** AutoItem (free on Modrinth and Hangar at release).
+- **Tool-break tie-breakers:** kept as in §4.2: identical enchantments, then main inventory before hotbar, then least damaged, then lowest slot. (The plugin-data rule became "same item ignoring wear" after the milestone 3 review: custom tools from other plugins kept their identity in data the PDC check couldn't see.)
 
-Still open:
-
-- Final listing name for Modrinth/Hangar if "AutoItem" is taken (decide before release; it's a `plugin.yml` + `settings.gradle.kts` change).
-- The tool-break tie-breakers (identical enchantments, then main before hotbar, then least damaged) go beyond the brief; keep or change? (The plugin-data rule became "same item ignoring wear" after the milestone 3 review: custom tools from other plugins kept their identity in data the PDC check couldn't see.)
+Nothing is open for 1.0.0.
