@@ -35,7 +35,7 @@ Works for the main hand and the offhand. Refills come from the main inventory fi
 
 ## Configuration
 
-Everything is in `plugins/AutoItem/config.yml`, with every option explained in the file: triggers, ignored items (materials or `#tags`), the remainder table, disabled worlds, the refill sound, an optional action-bar message, and all messages (MiniMessage). Run `/autoitem reload` after editing.
+Everything is in `plugins/AutoItem/config.yml`, with every option explained in the file: triggers, ignored items (materials or `#tags`), the remainder table, disabled worlds, the refill sound and action-bar message, and all messages (MiniMessage). Run `/autoitem reload` after editing.
 
 ## Metrics
 

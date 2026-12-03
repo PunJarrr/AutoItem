@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * What the player notices after a refill: a quiet sound (on by default) and an action-bar message (off by
+ * What the player notices after a refill: a quiet sound (on by default) and an action-bar message (on by
  * default). The sound is an Adventure sound built from a key, so a key a version doesn't know plays nothing.
  * Runs on the player's owning thread, inside the refill task.
  */

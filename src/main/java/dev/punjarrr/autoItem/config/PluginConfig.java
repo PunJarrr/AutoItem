@@ -46,11 +46,11 @@ public record PluginConfig(int configVersion, boolean enabled, Set<Trigger> trig
         triggers.remove(Trigger.TOOL_BREAK);
         return new PluginConfig(CURRENT_CONFIG_VERSION, true, triggers, true, Set.of(), Set.of(),
                 defaultRemainders(), Set.of(),
-                new Feedback(true, "minecraft:entity.item.pickup", 0.3f, 1.4f, false),
+                new Feedback(true, "minecraft:entity.item.pickup", 0.3f, 1.4f, true),
                 true,
                 new Messages(
                         "<gray>[<gold>AutoItem</gold>]</gray> ",
-                        "<gray>Refilled <white><item></white></gray>",
+                        "<bold><yellow>(i)</yellow> <gold>Auto item in action!</gold></bold>",
                         "<prefix><green>Auto refill enabled.</green>",
                         "<prefix><yellow>Auto refill disabled.</yellow>",
                         "<prefix><green>Config reloaded.</green>",

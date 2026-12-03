@@ -311,23 +311,32 @@ class CommandsMockBukkitTest {
     // ---- feedback ----
 
     @Test
-    void refillPlaysTheQuietSoundAndNoActionBarByDefault() {
+    void refillPlaysTheQuietSoundAndShowsTheActionBarByDefault() {
         placeLastBlock();
         assertEquals(1, player.getHeardSounds().size());
         assertEquals("minecraft:entity.item.pickup", player.getHeardSounds().getFirst().getSound());
         assertEquals(0.3f, player.getHeardSounds().getFirst().getVolume());
-        assertNull(player.nextActionBar());
+        assertEquals("(i) Auto item in action!", plain(player.nextActionBar()));
     }
 
     @Test
-    void actionBarAndNoSoundWhenConfigured() throws IOException {
+    void customActionBarAndNoSoundWhenConfigured() throws IOException {
         assertEquals("[AutoItem] Config reloaded.", reloadWith(
                 "enabled: true\n    # Any sound key", "enabled: false\n    # Any sound key",
-                "action-bar: false", "action-bar: true"));
+                "refilled: \"<bold><yellow>(i)</yellow> <gold>Auto item in action!</gold></bold>\"",
+                "refilled: \"<gray>Refilled <white><item></white></gray>\""));
         placeLastBlock();
         assertTrue(player.getHeardSounds().isEmpty());
         String bar = plain(player.nextActionBar());
         assertTrue(bar != null && bar.startsWith("Refilled "), () -> "action bar: " + bar);
+    }
+
+    @Test
+    void noActionBarWhenTurnedOff() throws IOException {
+        reloadWith("action-bar: true", "action-bar: false");
+        placeLastBlock();
+        assertEquals(1, player.getHeardSounds().size());
+        assertNull(player.nextActionBar());
     }
 
     @Test

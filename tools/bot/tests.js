@@ -813,8 +813,7 @@ const tests = [
   },
   {
     id: 'G13b',
-    name: 'action-bar on: "Refilled <item>" on the action bar',
-    config: [['action-bar: false', 'action-bar: true']],
+    name: 'action bar by default: "(i) Auto item in action!"',
     slots: { 0: 'cobblestone 1', 9: 'cobblestone 64' },
     act: async () => {
       // Raw packets: Paper's sendActionBar uses the set-action-bar-text packet ('action_bar'); a system chat
@@ -841,7 +840,7 @@ const tests = [
       })
       placeOn(P(2, 0))
       const text = await bar
-      if (!text || !text.startsWith('Refilled')) throw new Error(`action bar: ${text}`)
+      if (text !== '(i) Auto item in action!') throw new Error(`action bar: ${text}`)
     },
     expect: { 0: ['cobblestone', 64], 9: null },
     delta: { cobblestone: -1 }

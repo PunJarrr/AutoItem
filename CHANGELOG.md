@@ -22,7 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `/autoitem toggle` turns refills on or off for yourself (`autoitem.toggle`, everyone by default); the setting is saved on the player.
 - `/autoitem reload` reloads `config.yml` (`autoitem.reload`, ops); a file with a YAML error is rejected and the previous settings stay.
 - `autoitem.use` (everyone by default): without it, nothing is refilled.
-- A quiet pickup sound after each refill (`feedback.sound`), and optionally an action-bar message (`feedback.action-bar`, `messages.refilled`).
+- A quiet pickup sound and an action-bar message after each refill. Both can be turned off (`feedback.sound`, `feedback.action-bar`), and the message is set in `messages.refilled` (MiniMessage, `<item>` shows the item's name).
 - Pick block, choosing a villager trade and the recipe book in the same tick as a use don't cause a refill.
 - Supports Paper (and forks) 1.21 through 26.3, and Folia 1.21.4 through 26.3.
 - Folia support.

@@ -14,7 +14,7 @@ The overriding requirement is **no duplication and no loss**. A refill only ever
 - Triggers: block placing, eating/drinking, buckets, throwables, right-click items, bows and crossbows, tool breaking (off by default)
 - A configurable remainder table (stew → bowl, potion → bottle, filled bucket → bucket)
 - Per-player toggle, per-world disable list, ignored items, hotbar-as-source switch
-- Feedback: a quiet sound (on) and an action-bar message (off)
+- Feedback: a quiet sound (on) and an action-bar message (on)
 - Paper and its forks, including **Folia**
 - Anonymous bStats metrics (§4.7), with a `metrics` switch
 
@@ -190,7 +190,7 @@ Checked at event time (to avoid recording) **and again at task time** (rule 1):
 
 ### 4.6 Feedback
 
-On every successful refill (only when `RefillExecutor` really moved a stack): the configured sound (on by default, quiet), and the action-bar message (off by default). The sound is an Adventure sound built from `feedback.sound.key`, so a key an older version doesn't know plays nothing. `<item>` in the message is the item's custom name, or its name translated on the player's client.
+On every successful refill (only when `RefillExecutor` really moved a stack): the configured sound (on by default, quiet), and the action-bar message (on by default). The sound is an Adventure sound built from `feedback.sound.key`, so a key an older version doesn't know plays nothing. `<item>` in the message is the item's custom name, or its name translated on the player's client.
 
 ### 4.7 Metrics
 
@@ -269,7 +269,7 @@ feedback:
     volume: 0.3
     pitch: 1.4
   # Show messages.refilled on the action bar after a refill.
-  action-bar: false
+  action-bar: true
 
 # Send anonymous usage statistics to bStats (https://bstats.org/plugin/bukkit/AutoItem/35427):
 # server count, Minecraft version, server software, and which triggers are on.
@@ -280,8 +280,9 @@ metrics: true
 # Every message the plugin sends. MiniMessage format; <prefix> inserts the prefix.
 messages:
   prefix: "<gray>[<gold>AutoItem</gold>]</gray> "
-  # <item> = the item's name
-  refilled: "<gray>Refilled <white><item></white></gray>"
+  # Shown on the action bar after a refill (feedback.action-bar).
+  # <item> = the refilled item's name, e.g. "<gray>Refilled <white><item></white></gray>"
+  refilled: "<bold><yellow>(i)</yellow> <gold>Auto item in action!</gold></bold>"
   toggled-on: "<prefix><green>Auto refill enabled.</green>"
   toggled-off: "<prefix><yellow>Auto refill disabled.</yellow>"
   reloaded: "<prefix><green>Config reloaded.</green>"
@@ -381,7 +382,7 @@ Automated coverage: the unit and MockBukkit tests below, plus `tools/bot` (a Min
 | K5 | Per-event: snapshot amount read at event time is pre-decrement (amount-1 gate) |
 | K6 | Each listener records the right slot and hand (incl. both-hands events): bucket fill/empty, thrown snowball from the offhand, non-consuming throw, right-click air (reported cancelled), spawn egg, denied use, left click, right-click equip, bow arrow in either hand, infinity, crossbow rocket, crossbow loading from storage with an unrelated offhand item |
 | K8 | Discards: totem pop, drop, hand swap and recipe book after a right-click don't refill; a cancelled resurrect discards nothing; a real use after a discard still refills; a different item used later in the same slot is the one refilled, except a right-click with the leftover bowl after eating the last stew (still refills); pick block after a right-click doesn't refill; pending checks are dropped on plugin disable (inventory clicks and trades can't be built in MockBukkit; X4 is a bot test, trades in-game) |
-| K7 | `/autoitem toggle` flips and persists the PDC key and stops refills; needs `autoitem.toggle`; refused from the console. `/autoitem reload` applies a new config, reports warnings, keeps the old config on broken YAML, needs `autoitem.reload`. Usage on no/unknown argument; tab completion only lists allowed subcommands. No refill without `autoitem.use` or in a disabled world. Tool break off by default; on, identical enchantments win and a named tool never stands in. Sound by default, action bar when configured, nothing when no refill happened |
+| K7 | `/autoitem toggle` flips and persists the PDC key and stops refills; needs `autoitem.toggle`; refused from the console. `/autoitem reload` applies a new config, reports warnings, keeps the old config on broken YAML, needs `autoitem.reload`. Usage on no/unknown argument; tab completion only lists allowed subcommands. No refill without `autoitem.use` or in a disabled world. Tool break off by default; on, identical enchantments win and a named tool never stands in. Sound and action bar by default, each can be turned off, nothing when no refill happened |
 
 ### In-game (Pun, any test server unless noted)
 
@@ -400,7 +401,7 @@ Automated coverage: the unit and MockBukkit tests below, plus `tools/bot` (a Min
 | G10 | Throw a trident, equip armor by right-click | No refill |
 | G11 | Q the last item; right-click the air with the last diamond and Q in the same tick (G11b) | No refill |
 | G12 | `/autoitem toggle`, disabled world (via config + `/autoitem reload`), creative mode | No refill |
-| G13 | Sound on by default; action bar after enabling it | As configured |
+| G13 | Sound and action bar on by default; each turned off in config | As configured |
 | V1 | Boot on Paper 1.21, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 and Folia 1.21.11, 26.1.2, 26.2, 26.3 | Enables, no errors or warnings |
 
 ### Exploit cases (G-style, run on Paper 26.3 and Folia)

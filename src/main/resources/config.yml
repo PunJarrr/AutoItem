@@ -61,7 +61,7 @@ feedback:
     volume: 0.3
     pitch: 1.4
   # Show messages.refilled on the action bar after a refill.
-  action-bar: false
+  action-bar: true
 
 # Send anonymous usage statistics to bStats (https://bstats.org/plugin/bukkit/AutoItem/35427):
 # server count, Minecraft version, server software, and which triggers are on.
@@ -72,8 +72,9 @@ metrics: true
 # Every message the plugin sends. MiniMessage format; <prefix> inserts the prefix.
 messages:
   prefix: "<gray>[<gold>AutoItem</gold>]</gray> "
-  # <item> = the item's name
-  refilled: "<gray>Refilled <white><item></white></gray>"
+  # Shown on the action bar after a refill (feedback.action-bar).
+  # <item> = the refilled item's name, e.g. "<gray>Refilled <white><item></white></gray>"
+  refilled: "<bold><yellow>(i)</yellow> <gold>Auto item in action!</gold></bold>"
   toggled-on: "<prefix><green>Auto refill enabled.</green>"
   toggled-off: "<prefix><yellow>Auto refill disabled.</yellow>"
   reloaded: "<prefix><green>Config reloaded.</green>"

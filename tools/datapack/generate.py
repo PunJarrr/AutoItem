@@ -71,7 +71,7 @@ t("g12", "G12 toggled off: no refill", [
 t("g13", "G13 refill sound", [
     "item replace entity @s hotbar.0 with minecraft:cobblestone 1",
     "item replace entity @s inventory.0 with minecraft:cobblestone 64"],
-  "Place the cobblestone and listen: a quiet pickup sound. Is the volume right?")
+  "Place the cobblestone: a quiet pickup sound, and \"(i) Auto item in action!\" on the action bar.")
 t("x13", "X13 totem: offhand stays empty", [
     "item replace entity @s weapon.offhand with minecraft:totem_of_undying 1",
     "item replace entity @s inventory.0 with minecraft:totem_of_undying 1",
