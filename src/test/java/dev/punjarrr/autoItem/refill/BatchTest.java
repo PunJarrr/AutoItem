@@ -52,6 +52,58 @@ class BatchTest {
     }
 
     @Test
+    void aRightClickWithTheLeftoverNeverHidesTheUseThatLeftIt() {
+        // Eating the last stew while holding right-click: the client uses the bowl in the same tick.
+        Batch batch = new Batch();
+        FakeItem stew = FakeItem.of("mushroom_stew", 1);
+        batch.add(new Check(0, stew, Set.of(key("bowl")), EnumSet.of(Trigger.CONSUME), WORLD, "SURVIVAL"));
+        batch.add(new Check(0, FakeItem.of("bowl", 1), Set.of(key("mushroom_stew")), EnumSet.of(Trigger.RIGHT_CLICK),
+                WORLD, "SURVIVAL"));
+
+        Check only = batch.checks().getFirst();
+        assertSame(stew, only.snapshot());
+        assertEquals(Set.of(Trigger.CONSUME), only.triggers());
+        assertEquals(Set.of(key("bowl")), only.allowedRemainders());
+    }
+
+    @Test
+    void aRightClickWithTheFilledItemKeepsAnEarlierRightClickWithTheEmptyOne() {
+        // Both records are the catch-all: the last empty bucket, then the water bucket it became.
+        Batch batch = new Batch();
+        FakeItem bucket = FakeItem.of("bucket", 1);
+        batch.add(new Check(0, bucket, Set.of(key("water_bucket")), EnumSet.of(Trigger.RIGHT_CLICK), WORLD,
+                "SURVIVAL"));
+        batch.add(new Check(0, FakeItem.of("water_bucket", 1), Set.of(key("bucket")), EnumSet.of(Trigger.RIGHT_CLICK),
+                WORLD, "SURVIVAL"));
+
+        assertSame(bucket, batch.checks().getFirst().snapshot());
+    }
+
+    @Test
+    void aSpecificUseOfTheLeftoverStillReplacesTheEarlierCheck() {
+        // Emptying the last water bucket, then filling that bucket in the same tick: the bucket was used last.
+        Batch batch = new Batch();
+        batch.add(new Check(0, FakeItem.of("water_bucket", 1), Set.of(key("bucket")), EnumSet.of(Trigger.BUCKETS),
+                WORLD, "SURVIVAL"));
+        FakeItem bucket = FakeItem.of("bucket", 1);
+        batch.add(new Check(0, bucket, Set.of(key("water_bucket")), EnumSet.of(Trigger.BUCKETS), WORLD, "SURVIVAL"));
+
+        assertSame(bucket, batch.checks().getFirst().snapshot());
+    }
+
+    @Test
+    void aRightClickWithAnItemThatIsNotTheLeftoverStillReplaces() {
+        // The stew's slot holds something else by the time of the click (another plugin, a swap).
+        Batch batch = new Batch();
+        batch.add(new Check(0, FakeItem.of("mushroom_stew", 1), Set.of(key("bowl")), EnumSet.of(Trigger.CONSUME),
+                WORLD, "SURVIVAL"));
+        FakeItem egg = FakeItem.of("cow_spawn_egg", 1);
+        batch.add(new Check(0, egg, Set.of(), EnumSet.of(Trigger.RIGHT_CLICK), WORLD, "SURVIVAL"));
+
+        assertSame(egg, batch.checks().getFirst().snapshot());
+    }
+
+    @Test
     void aToolRecordedAtDifferentDamageInOneUseStaysOneToolBreakCheck() {
         // Flint and steel, as Paper reports it: right-click (damage 63), break (64), then BlockPlaceEvent for
         // the fire with the pre-use copy restored (63 again).

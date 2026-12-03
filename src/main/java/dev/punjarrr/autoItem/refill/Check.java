@@ -34,6 +34,11 @@ public record Check(int slot, ItemView snapshot, Set<String> allowedRemainders, 
         triggers = Set.copyOf(triggers);
     }
 
+    /** Recorded only by the right-click catch-all, not by any specific trigger. */
+    public boolean isCatchAllOnly() {
+        return triggers.equals(Set.of(Trigger.RIGHT_CLICK));
+    }
+
     /** A tool-break check uses the tool-break matching rules (SPEC §4.2). */
     public boolean isToolBreak() {
         return triggers.contains(Trigger.TOOL_BREAK);

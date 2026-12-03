@@ -17,6 +17,8 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import io.papermc.paper.event.player.PlayerPickBlockEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -346,6 +348,23 @@ class TriggersMockBukkitTest {
     }
 
     @Test
+    void pickBlockAfterARightClickNeverRefills() {
+        // Right-click with the last diamond (not used up), then pick block in the same tick swaps the held slot
+        // with an empty one: the hand is empty, but nothing was used, so nothing may be refilled.
+        inventory.setItem(0, new ItemStack(Material.DIAMOND, 1));
+        inventory.setItem(21, new ItemStack(Material.DIAMOND, 5));
+        rightClickAir(EquipmentSlot.HAND);
+        call(new PlayerPickBlockEvent(player, block, false, 0, 20));
+        inventory.setItem(20, inventory.getItem(0)); // vanilla swap
+        inventory.setItem(0, null);
+        tick();
+
+        assertEmpty(inventory.getItem(0));
+        assertStack(Material.DIAMOND, 1, inventory.getItem(20));
+        assertStack(Material.DIAMOND, 5, inventory.getItem(21));
+    }
+
+    @Test
     void recipeBookAfterARightClickNeverRefills() {
         inventory.setItem(0, new ItemStack(Material.DIAMOND, 1));
         inventory.setItem(20, new ItemStack(Material.DIAMOND, 5));
@@ -375,6 +394,22 @@ class TriggersMockBukkitTest {
 
         assertStack(Material.COBBLESTONE, 30, inventory.getItem(0));
         assertStack(Material.DIAMOND, 5, inventory.getItem(20));
+    }
+
+    @Test
+    void eatingTheLastStewWhileHoldingRightClickStillRefills() {
+        // Seen on Paper 26.3: the client keeps right-click held and uses the bowl in the same tick.
+        inventory.setItem(0, new ItemStack(Material.MUSHROOM_STEW, 1));
+        inventory.setItem(20, new ItemStack(Material.MUSHROOM_STEW, 1));
+        call(new PlayerItemConsumeEvent(player, inventory.getItem(0).clone(), EquipmentSlot.HAND));
+        inventory.setItem(0, new ItemStack(Material.BOWL)); // vanilla
+        rightClickAir(EquipmentSlot.HAND);
+        Map<Material, Integer> before = totals();
+        tick();
+
+        assertStack(Material.MUSHROOM_STEW, 1, inventory.getItem(0));
+        assertStack(Material.BOWL, 1, inventory.getItem(20));
+        assertEquals(before, totals());
     }
 
     @Test

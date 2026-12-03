@@ -20,10 +20,26 @@ public final class Batch {
      * flint and steel is recorded on the right-click, at its break with maximum damage, and again in the
      * BlockPlaceEvent for the fire, where Paper briefly restores the pre-use copy). Those records merge, so the
      * tool break isn't replaced by the later record.
+     *
+     * <p>One exception keeps the earlier check: a right-click catch-all record of one of the earlier check's
+     * allowed remainders (what eating, drinking or emptying a bucket leaves behind, or the filled item after
+     * filling a bucket or bottle). That is the player still holding right-click: the client uses the bowl,
+     * bottle or bucket in the same tick, and that record must not hide the use that emptied the slot. The
+     * planner re-verifies the slot either way. If that same-tick click fills the container again (a bottle
+     * aimed at water), the slot holds neither the snapshot nor a remainder, so nothing is refilled or moved.
      */
     public void add(Check check) {
-        bySlot.merge(check.slot(), check, (earlier, later) -> sameItem(earlier.snapshot(), later.snapshot())
-                ? earlier.merge(later) : later);
+        bySlot.merge(check.slot(), check, Batch::combine);
+    }
+
+    private static Check combine(Check earlier, Check later) {
+        if (sameItem(earlier.snapshot(), later.snapshot())) {
+            return earlier.merge(later);
+        }
+        if (later.isCatchAllOnly() && earlier.allowedRemainders().contains(later.snapshot().material())) {
+            return earlier;
+        }
+        return later;
     }
 
     private static boolean sameItem(ItemView a, ItemView b) {

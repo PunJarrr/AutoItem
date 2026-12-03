@@ -31,8 +31,16 @@ t("g3", "G3 last stew", [
     "item replace entity @s hotbar.0 with minecraft:mushroom_stew 1",
     "item replace entity @s inventory.0 with minecraft:mushroom_stew 1",
     "effect give @s minecraft:hunger 5 255 true"],
-  "Wait about 5 seconds until your food bar drops, then eat the stew.",
+  "Wait about 5 seconds until your food bar drops, then eat the stew by holding right-click, and keep holding a moment after.",
   [("if", "hotbar.0", "minecraft:mushroom_stew"), ("if", "inventory.0", "minecraft:bowl")])
+t("g3b", "G3b last potion, holding right-click", [
+    'item replace entity @s hotbar.0 with minecraft:potion[minecraft:potion_contents={potion:"minecraft:swiftness"}] 1',
+    'item replace entity @s inventory.0 with minecraft:potion[minecraft:potion_contents={potion:"minecraft:swiftness"}] 1',
+    'item replace entity @s inventory.1 with minecraft:potion[minecraft:potion_contents={potion:"minecraft:slowness"}] 1'],
+  "Drink the Swiftness potion by holding right-click, aimed at the sky, and keep holding a moment after. Only the identical Swiftness potion may refill it.",
+  [("if", "hotbar.0", 'minecraft:potion[minecraft:potion_contents={potion:"minecraft:swiftness"}]'),
+   ("if", "inventory.0", "minecraft:glass_bottle"),
+   ("if", "inventory.1", "minecraft:potion")])
 t("g5", "G5 last water bucket", [
     "item replace entity @s hotbar.0 with minecraft:water_bucket 1",
     "item replace entity @s inventory.0 with minecraft:water_bucket 1"],
