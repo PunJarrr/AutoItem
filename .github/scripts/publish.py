@@ -4,8 +4,9 @@
     publish.py changelog <version> <out file>        write that version's CHANGELOG.md section
     publish.py upload <jar> <version> [--dry-run]    upload to every site that has a token
 
-Tokens come from the environment: MODRINTH_TOKEN (scopes: create versions) and HANGAR_API_KEY
-(permission: create_version). A site without a token is skipped with a warning, so a tag still makes
+Tokens come from the environment: MODRINTH_TOKEN (scopes: Read projects, Read versions, Create versions)
+and HANGAR_API_KEY (permissions: View public info, Is subject member, Create version). The read scopes
+let the lookups see a project that is still a draft or in review. A site without a token is skipped with a warning, so a tag still makes
 the GitHub release. A version that already exists on a site is skipped, so re-running a tag's workflow
 is safe. --dry-run reads the public APIs and prints what would be sent, without uploading anything.
 
@@ -79,13 +80,14 @@ def modrinth(jar, version, notes, dry_run):
         print('::warning::MODRINTH_TOKEN is not set; skipping Modrinth')
         return True
     api = 'https://api.modrinth.com/v2'
-    status, project = request('GET', f'{api}/project/{MODRINTH_PROJECT}')
+    auth = {'Authorization': token} if token else {}  # lets lookups see a project that is still a draft or in review
+    status, project = request('GET', f'{api}/project/{MODRINTH_PROJECT}', auth)
     if status != 200:
         print(f'::error::Modrinth project "{MODRINTH_PROJECT}" not found ({status}). Create it on modrinth.com first.')
         if not dry_run:
             return False
         project = {'id': 'PROJECT-NOT-CREATED-YET'}
-    status, versions = request('GET', f'{api}/project/{project["id"]}/version')
+    status, versions = request('GET', f'{api}/project/{project["id"]}/version', auth)
     if status == 200 and any(v['version_number'] == version for v in versions):
         print(f'Modrinth already has {version}; skipping')
         return True
@@ -104,7 +106,7 @@ def modrinth(jar, version, notes, dry_run):
         ('data', None, 'application/json', json.dumps(data).encode()),
         ('file', os.path.basename(jar), 'application/java-archive', open(jar, 'rb').read()),
     ])
-    status, resp = request('POST', f'{api}/version', {'Authorization': token, **headers}, body)
+    status, resp = request('POST', f'{api}/version', {**auth, **headers}, body)
     if status != 200:
         print(f'::error::Modrinth upload failed ({status}): {resp}')
         return False
@@ -120,12 +122,19 @@ def hangar(jar, version, notes, dry_run):
         print('::warning::HANGAR_API_KEY is not set; skipping Hangar')
         return True
     api = 'https://hangar.papermc.io/api/v1'
-    status, _ = request('GET', f'{api}/projects/{HANGAR_PROJECT}')
+    auth = {}
+    if key:
+        status, session = request('POST', f'{api}/authenticate?apiKey={key}')
+        if status != 200:
+            print(f'::error::Hangar authentication failed ({status}); check HANGAR_API_KEY')
+            return False
+        auth = {'Authorization': f'Bearer {session["token"]}'}  # lets lookups see an unpublished project
+    status, _ = request('GET', f'{api}/projects/{HANGAR_PROJECT}', auth)
     if status != 200:
         print(f'::error::Hangar project "{HANGAR_PROJECT}" not found ({status}). Create it on hangar.papermc.io first.')
         if not dry_run:
             return False
-    status, _ = request('GET', f'{api}/projects/{HANGAR_PROJECT}/versions/{version}')
+    status, _ = request('GET', f'{api}/projects/{HANGAR_PROJECT}/versions/{version}', auth)
     if status == 200:
         print(f'Hangar already has {version}; skipping')
         return True
@@ -140,16 +149,12 @@ def hangar(jar, version, notes, dry_run):
     if dry_run:
         print('Hangar would get:', json.dumps({**upload, 'description': f'<{len(notes)} chars>'}, indent=1))
         return True
-    status, session = request('POST', f'{api}/authenticate?apiKey={key}')
-    if status != 200:
-        print(f'::error::Hangar authentication failed ({status}); check HANGAR_API_KEY')
-        return False
     headers, body = multipart([
         ('versionUpload', None, 'application/json', json.dumps(upload).encode()),
         ('files', os.path.basename(jar), 'application/java-archive', open(jar, 'rb').read()),
     ])
     status, resp = request('POST', f'{api}/projects/{HANGAR_PROJECT}/upload',
-                           {'Authorization': f'Bearer {session["token"]}', **headers}, body)
+                           {**auth, **headers}, body)
     if status != 200:
         print(f'::error::Hangar upload failed ({status}): {resp}')
         return False
