@@ -22,8 +22,9 @@ A Paper plugin that refills your hand when you use up the last item in it. Place
 | `right-click` | spawn eggs, boats, minecarts, bone meal, fireworks, end crystals, item frames, leads, name tags, feeding animals |
 | `bows` | the last arrow or rocket in the hand opposite a bow or crossbow |
 | `tool-break` (off by default) | a broken tool is replaced by the same tool |
+| `drop` (off by default) | Q on your last item, or Ctrl+Q on the whole stack |
 
-Works for the main hand and the offhand. Refills come from the main inventory first, then the hotbar (`sources.hotbar`). Dropping with Q, swapping hands, inventory clicks and totems never trigger a refill.
+Works for the main hand and the offhand. Refills come from the main inventory first, then the hotbar (`sources.hotbar`). Swapping hands, inventory clicks and totems never trigger a refill, and neither does dropping unless `drop` is on.
 
 ## Commands and permissions
 

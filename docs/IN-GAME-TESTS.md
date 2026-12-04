@@ -22,6 +22,7 @@ Everything here passed on 26.1.2 with the bot; this confirms 26.3, the version m
 - [ ] **G6** Last `snowball` with spares: throw it, refilled.
 - [ ] **G8** Bow in hand, `arrow 1` in the offhand, arrows in the inventory: shoot, offhand refilled.
 - [ ] **G9** Set `tool-break: true` in `run/26.3/plugins/AutoItem/config.yml`, `/autoitem reload`. `/give @s diamond_pickaxe[damage=1560]` in hand and a fresh `diamond_pickaxe` spare: mine a block, the spare takes its place.
+- [ ] **G11c** (1.1.0) Set `drop: true` in `run/26.3/plugins/AutoItem/config.yml`, `/autoitem reload`. From `/function autoitem_test:menu`: Q your last cobblestone (refilled), Ctrl+Q a stack of torches (refilled), Q one cobblestone out of 10 (no refill), and drop your last item from the open inventory screen (no refill).
 - [ ] **G12** `/autoitem toggle`, use a last block: no refill. Toggle back.
 - [ ] **G13** A refill makes a quiet pickup sound. Is the volume right for you?
 - [ ] **X13** Empty main hand, `totem_of_undying` in the offhand, two spare totems. Hold right-click and `/damage @s 1000`: the totem saves you and the offhand stays **empty**.

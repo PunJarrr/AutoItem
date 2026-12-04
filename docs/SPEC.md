@@ -4,14 +4,14 @@ This is the source of truth for how the plugin behaves. If the code and this fil
 
 ## 1. What it does
 
-When a player uses up the last item in a hand slot (placing a block, eating, drinking, throwing, emptying or filling a bucket, using a right-click item, firing the last arrow, or a tool breaking), AutoItem refills that slot with a matching stack from the rest of their inventory. Everything is set in `config.yml`; there is no GUI.
+When a player uses up the last item in a hand slot (placing a block, eating, drinking, throwing, emptying or filling a bucket, using a right-click item, firing the last arrow, a tool breaking, or, when turned on, dropping it), AutoItem refills that slot with a matching stack from the rest of their inventory. Everything is set in `config.yml`; there is no GUI.
 
 The overriding requirement is **no duplication and no loss**. A refill only ever *moves* items that already exist in the player's inventory.
 
 ### In scope for v1
 
 - Refill of the main hand (the hotbar slot that was used) and the offhand
-- Triggers: block placing, eating/drinking, buckets, throwables, right-click items, bows and crossbows, tool breaking (off by default)
+- Triggers: block placing, eating/drinking, buckets, throwables, right-click items, bows and crossbows, tool breaking (off by default), dropping with Q or Ctrl+Q (off by default, since 1.1.0)
 - A configurable remainder table (stew → bowl, potion → bottle, filled bucket → bucket)
 - Per-player toggle, per-world disable list, ignored items, hotbar-as-source switch
 - Feedback: a quiet sound (on) and an action-bar message (on)
@@ -21,7 +21,7 @@ The overriding requirement is **no duplication and no loss**. A refill only ever
 ### Not in v1
 
 - Re-equipping broken armor or elytra (armor slots are never targets)
-- Refilling after dropping with Q, or after any inventory click
+- Refilling after any inventory click, including drops from the inventory screen
 - Pulling from shulker boxes, bundles, ender chests or containers
 - Spigot, GUI config, update checker
 
@@ -58,11 +58,11 @@ The overriding requirement is **no duplication and no loss**. A refill only ever
 ### Observe, then verify next tick
 
 1. **Listeners never change inventories and never cancel or un-cancel events.** They only record checks.
-2. A listener records a check only if the target slot, read at event time, holds an item similar to the event's item **with amount 1**. Every event used fires before vanilla decrements the stack (checked in the Paper 1.21.1 and 26.2 server code and by the bot tests), so amount 1 means "this use takes the last one". Larger stacks are never recorded. This is also why "use the second-to-last item, then press Q" never refills. Bows are the exception that proves the rule: a bow draws its arrow out of the inventory *before* `EntityShootBowEvent`, so the bow trigger uses `PlayerReadyArrowEvent`, which fires first.
+2. A listener records a check only if the target slot, read at event time, holds an item similar to the event's item **with amount 1**. Every event used fires before vanilla decrements the stack (checked in the Paper 1.21.1 and 26.2 server code and by the bot tests), so amount 1 means "this use takes the last one". Larger stacks are never recorded. The `drop` trigger is the one exception: `PlayerDropItemEvent` fires *after* vanilla took the item out of the held slot (checked in the Paper 1.21, Paper 26.3 and Folia 26.3 server code), so it records when the held slot is empty at event time, with the dropped stack as the snapshot (§4.1). This is also why "use the second-to-last item, then press Q" never refills. Bows are the exception that proves the rule: a bow draws its arrow out of the inventory *before* `EntityShootBowEvent`, so the bow trigger uses `PlayerReadyArrowEvent`, which fires first.
    Listeners record even when their trigger is switched off; the switch is applied at task time to the merged check (step 4), so a disabled specific trigger also silences the right-click catch-all for the same use.
 3. **Over-recording is safe, under-recording only misses a refill.** Where an event doesn't say which hand was used, record both hands; the task decides.
 4. **Dedup:** at most one check per player per slot per tick. If several events record the same slot in one tick (`BlockPlaceEvent` + `PlayerInteractEvent`), keep the first snapshot, union the allowed remainders and triggers (only when both records saw the same item, where a damageable item counts as the same across damage: Paper records one flint-and-steel use at three damage values in one tick, the last with the pre-use copy restored for the fire's BlockPlaceEvent. If a different item is recorded later, the slot changed in between, e.g. an armor-stand swap, and the later check replaces the earlier one. Exception: a later `right-click`-only record of exactly one of the earlier check's allowed remainders keeps the earlier check; that is the player still holding right-click, whose client uses the bowl, bottle or bucket left behind (or the item just filled) in the same tick, seen on Paper 26.3. If that click fills the container again, e.g. a bottle aimed at water, the slot holds neither the snapshot nor a remainder: no refill, nothing moved), and the kind becomes `TOOL_BREAK` if any record was. `right-click` is the catch-all (`PlayerInteractEvent` also fires for placing, buckets and throws): next to any more specific trigger it is dropped, so with `block-place: false` placing the last block never refills through right-click.
-5. **Discards:** if something other than a trigger empties or swaps a hand in the same tick, the pending check for that slot is dropped: a drop (`PlayerDropItemEvent`, the held slot), a hand swap (`PlayerSwapHandItemsEvent`, both hands), an inventory click or drag (`InventoryClickEvent`/`InventoryDragEvent`, every check for that player, including clicks a hacked client sends with no inventory open) a totem pop (`EntityResurrectEvent`, the totem's hand), pick block (`PlayerPickItemEvent`), choosing a villager trade (`TradeSelectEvent`) and the recipe book (`PlayerRecipeBookClickEvent`); the last three move items between slots without a click event and discard every check for that player. All at `MONITOR`, `ignoreCancelled = true`, and they only remove recorder state. Without this, a check from a use that consumed nothing (the right-click catch-all, a bow starting to draw) refills a slot the player emptied another way: right-clicking a totem every tick and then popping it would be an auto-totem.
+5. **Discards:** if something other than a trigger empties or swaps a hand in the same tick, the pending check for that slot is dropped: a drop that isn't a `drop` trigger (`PlayerDropItemEvent`, the held slot: Q of one item from a larger stack, or a drop in the same tick as an inventory action), a hand swap (`PlayerSwapHandItemsEvent`, both hands), an inventory click or drag (`InventoryClickEvent`/`InventoryDragEvent`, every check for that player, including clicks a hacked client sends with no inventory open) a totem pop (`EntityResurrectEvent`, the totem's hand), pick block (`PlayerPickItemEvent`), choosing a villager trade (`TradeSelectEvent`) and the recipe book (`PlayerRecipeBookClickEvent`); the last three move items between slots without a click event and discard every check for that player. All at `MONITOR`, `ignoreCancelled = true`, and they only remove recorder state. Without this, a check from a use that consumed nothing (the right-click catch-all, a bow starting to draw) refills a slot the player emptied another way: right-clicking a totem every tick and then popping it would be an auto-totem.
 6. One tick later, one task per player drains the batch. Checks run main hand first, then offhand. **Each check re-reads the live inventory**, after the previous check's refill.
 
 ### The decision (pure function)
@@ -133,9 +133,10 @@ All listeners are `@EventHandler(priority = MONITOR, ignoreCancelled = true)`, e
 | `throwables` | `PlayerLaunchProjectileEvent` | both hands | Only when `shouldConsume()`. Snowballs, eggs, ender pearls, splash/lingering potions, experience bottles, wind charges. Tridents are damageable, so rule 6 skips them (they come back with Loyalty). |
 | `right-click` | `PlayerInteractEvent`, `PlayerInteractEntityEvent`, `EntityPlaceEvent`, `HangingPlaceEvent`, `PlayerArmorStandManipulateEvent`, `PlayerElytraBoostEvent` | `getHand()` | Spawn eggs, boats, minecarts, bone meal, firework rockets, end crystals, ender eyes, item frames, paintings, armor stands, feeding/breeding, name tags, leads, cauldrons, filling glass bottles and bowls. Items whose `Material#getEquipmentSlot()` isn't a hand are not recorded (right-click equips them). `PlayerInteractEvent` uses `useItemInHand() != DENY` and right-click actions only. |
 | `bows` | `PlayerReadyArrowEvent` | both hands (the weapon's hand never matches its ammo) | Fires while a bow or crossbow picks its ammo (bow: drawing starts and on release; crossbow: on load), before anything is taken from the inventory. `EntityShootBowEvent` comes after a bow has drawn its arrow, too late to see the last one. It names the exact ammo, so tipped arrows match exactly and an unrelated item in the other hand is never recorded. Infinity leaves the arrow, so the check finds it still there. Ammo pulled from storage slots isn't in a hand, so nothing to refill. |
+| `drop` (default **off**) | `PlayerDropItemEvent` | the held slot | Q of the last item or Ctrl+Q of the whole stack. The event fires after the item left the slot, so the check is recorded when the held slot is empty at event time; the snapshot is the dropped stack (one item, or the whole stack). Not recorded, and the held slot's pending check is discarded instead, when the slot still holds items (Q of one from a stack) or when the player had an inventory action in the same tick (`CheckRecorder.discardAll` stores the player's `getTicksLived()`): dropping from the inventory screen or the cursor fires the same event right after its click. Drops when the inventory is full (`/give`, a crafting grid closing) can't match, because then the held slot isn't empty. Damageable items never refill this way (rule 6). Recorded even when off, so the switch also silences a right-click check for the same item. |
 | `tool-break` (default **off**) | `PlayerItemBreakEvent` | both hands | Fires while the broken tool is still in its slot (checked in the 1.21.1 and 26.2 server code). Record a `TOOL_BREAK` check for each hand holding exactly that item (isSimilar). Broken armor never matches a hand, so it is never re-equipped (not in v1). |
 
-- Dropping with Q, inventory clicks, hand swaps (F) and hotbar scrolling never record anything, and the first three discard what was recorded (§3 step 5).
+- Inventory clicks, hand swaps (F) and hotbar scrolling never record anything, and the first two discard what was recorded (§3 step 5). A drop records a `drop` check only as described above; any other drop discards.
 - Known gap: on 26.x a plugin or datapack item with an `equippable` component on a non-armor material isn't recognised as "equips on right-click" (1.21.1 has no API to see components), so equipping the last one refills the hand. Conserved; accepted.
 - Each listener is a thin adapter: find the target slot(s), build the snapshot, call `CheckRecorder.record(...)`.
 
@@ -227,6 +228,7 @@ triggers:
   right-click: true      # spawn eggs, boats, bone meal, fireworks, item frames, feeding animals...
   bows: true             # last arrow or rocket in the hand opposite a bow or crossbow
   tool-break: false      # replace a broken tool with the same tool
+  drop: false            # dropping the last item with Q, or the whole stack with Ctrl+Q
 
 sources:
   # Also take refills from the hotbar (the main inventory is always used first).
@@ -325,7 +327,8 @@ Each ends with `./gradlew build` green, `/test-server` on all versions, a commit
 2. **Buckets, throwables, right-click items, bows/crossbows.** Listeners and their K tests.
 3. **Tool breaking, full config, commands, toggle, worlds, feedback.** Remaining options, `/autoitem toggle|reload`, permissions, feedback service.
 4. **Adversarial pass.** `/exploit-audit` + `exploit-reviewer` over I1–I9 and every X test; fix findings; rerun the matrix on all servers.
-5. **Next update: Spigot and CraftBukkit** (about 7% of servers by bStats, Nov 2026). Not started. What it involves:
+5. **1.1.0: the `drop` trigger** (off by default): Q of the last item or Ctrl+Q of the whole stack refills the held slot. Done; tests K9, G11c, X13b.
+6. **Next: Spigot and CraftBukkit** (about 7% of servers by bStats, Nov 2026). Not started. What it involves:
    - Paper-only events need Spigot paths: `PlayerLaunchProjectileEvent` → `ProjectileLaunchEvent` (shooter is a player; hand unknown, both hands as now), `PlayerElytraBoostEvent` → the right-click record covers it, `EntityLoadCrossbowEvent` and `PlayerReadyArrowEvent` have **no** Spigot equivalent. A bow draws its arrow before `EntityShootBowEvent`, so on Spigot the last arrow in a hand needs another way to be seen (e.g. record the arrow hand when drawing starts via `PlayerInteractEvent` with a bow, verified next tick as usual). `PlayerPickItemEvent` and `PlayerRecipeBookClickEvent` have no Spigot equivalent either (their discards are lost; refills stay conserved).
    - Scheduling: Folia's entity scheduler doesn't exist on Spigot; use the Bukkit scheduler there (one jar choosing at runtime).
    - Text: Adventure isn't on Spigot; MiniMessage/Adventure would have to be shaded (or bungee-chat used) for messages, the action bar and the sound.
@@ -381,7 +384,8 @@ Automated coverage: the unit and MockBukkit tests below, plus `tools/bot` (a Min
 | K4 | Event cancelled → nothing recorded |
 | K5 | Per-event: snapshot amount read at event time is pre-decrement (amount-1 gate) |
 | K6 | Each listener records the right slot and hand (incl. both-hands events): bucket fill/empty, thrown snowball from the offhand, non-consuming throw, right-click air (reported cancelled), spawn egg, denied use, left click, right-click equip, bow arrow in either hand, infinity, crossbow rocket, crossbow loading from storage with an unrelated offhand item |
-| K8 | Discards: totem pop, drop, hand swap and recipe book after a right-click don't refill; a cancelled resurrect discards nothing; a real use after a discard still refills; a different item used later in the same slot is the one refilled, except a right-click with the leftover bowl after eating the last stew (still refills); pick block after a right-click doesn't refill; pending checks are dropped on plugin disable (inventory clicks and trades can't be built in MockBukkit; X4 is a bot test, trades in-game) |
+| K8 | Discards: totem pop, drop (with `drop` off), hand swap and recipe book after a right-click don't refill; a cancelled resurrect discards nothing; a real use after a discard still refills; a different item used later in the same slot is the one refilled, except a right-click with the leftover bowl after eating the last stew (still refills); pick block after a right-click doesn't refill; pending checks are dropped on plugin disable (inventory clicks and trades can't be built in MockBukkit; X4 is a bot test, trades in-game) |
+| K9 | `drop` trigger: off by default; on, Q of the last item and Ctrl+Q of a whole stack refill (conserved); Q of one from a stack, a cancelled drop, a non-identical source, a damageable item and creative never refill; a drop in the same tick as an inventory action (recipe book) never refills, one in a later tick does; right-click then Q refills only when `drop` is on |
 | K7 | `/autoitem toggle` flips and persists the PDC key and stops refills; needs `autoitem.toggle`; refused from the console. `/autoitem reload` applies a new config, reports warnings, keeps the old config on broken YAML, needs `autoitem.reload`. Usage on no/unknown argument; tab completion only lists allowed subcommands. No refill without `autoitem.use` or in a disabled world. Tool break off by default; on, identical enchantments win and a named tool never stands in. Sound and action bar by default, each can be turned off, nothing when no refill happened |
 
 ### In-game (Pun, any test server unless noted)
@@ -399,7 +403,8 @@ Automated coverage: the unit and MockBukkit tests below, plus `tools/bot` (a Min
 | G8 | Bow with last arrow in offhand; last tipped arrow; crossbow loading last rocket | Offhand refilled, tipped only with identical |
 | G9 | `tool-break: true`, break an enchanted pickaxe with a plain and an identical one available; a named sword | Identical enchants picked; named never substitutes |
 | G10 | Throw a trident, equip armor by right-click | No refill |
-| G11 | Q the last item; right-click the air with the last diamond and Q in the same tick (G11b) | No refill |
+| G11 | Q the last item; right-click the air with the last diamond and Q in the same tick (G11b) | No refill (`drop` off, the default) |
+| G11c | `drop: true`: Q the last cobblestone; Ctrl+Q a stack of torches; Q one cobblestone from a stack of 10; open the inventory and drop the held stack from there | Refilled; refilled; no refill; no refill |
 | G12 | `/autoitem toggle`, disabled world (via config + `/autoitem reload`), creative mode | No refill |
 | G13 | Sound and action bar on by default; each turned off in config | As configured |
 | V1 | Boot on Paper 1.21, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 and Folia 1.21.11, 26.1.2, 26.2, 26.3 | Enables, no errors or warnings |
@@ -412,6 +417,7 @@ Automated coverage: the unit and MockBukkit tests below, plus `tools/bot` (a Min
 |---|---|---|
 | X1 | Swap hands (F) | Target holds a different item → abort, conserved |
 | X2 | Drop (Q) after using the second-to-last | Not recorded (amount 2), no refill |
+| X13b | `drop: true`: Ctrl+Q a stack and pick it back up, repeatedly; Q the last item with a full inventory | Each refill only moves a stack from the inventory; conserved |
 | X3 | Change hotbar slot | Original slot refilled, not the new one |
 | X4 | Inventory click with no inventory open (hacked client) moving an item into the slot | Abort; conserved |
 | X5 | Click that takes the remainder onto the cursor | No refill (the click discards the check); cursor bowl untouched; conserved |

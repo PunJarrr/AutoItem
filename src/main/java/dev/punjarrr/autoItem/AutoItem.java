@@ -13,6 +13,7 @@ import dev.punjarrr.autoItem.listener.BowListener;
 import dev.punjarrr.autoItem.listener.BucketListener;
 import dev.punjarrr.autoItem.listener.ConsumeListener;
 import dev.punjarrr.autoItem.listener.DiscardListener;
+import dev.punjarrr.autoItem.listener.DropListener;
 import dev.punjarrr.autoItem.listener.RightClickListener;
 import dev.punjarrr.autoItem.listener.ThrowableListener;
 import dev.punjarrr.autoItem.listener.ToolBreakListener;
@@ -61,6 +62,7 @@ public class AutoItem extends JavaPlugin {
         pluginManager.registerEvents(new BowListener(recorder), this);
         pluginManager.registerEvents(new ToolBreakListener(recorder), this);
         pluginManager.registerEvents(new DiscardListener(recorder), this);
+        pluginManager.registerEvents(new DropListener(recorder), this);
 
         AutoItemCommand command = new AutoItemCommand(configService, toggles, messages);
         PluginCommand pluginCommand = Objects.requireNonNull(getCommand("autoitem"),

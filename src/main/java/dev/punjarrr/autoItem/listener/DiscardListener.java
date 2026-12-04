@@ -12,15 +12,15 @@ import org.bukkit.event.entity.EntityResurrectEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.TradeSelectEvent;
-import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 
 /**
  * Drops pending checks when something other than a trigger empties or swaps a hand in the same tick
- * (SPEC §3 "Discards"): a drop (Q), a hand swap (F), an inventory click or drag (also from hacked clients
+ * (SPEC §3 "Discards"): a hand swap (F), an inventory click or drag (also from hacked clients
  * with no inventory open), a totem pop, pick block, choosing a villager trade and the recipe book (the last
  * three move items between slots without a click event). Otherwise a check from a use that consumed nothing would refill
- * the slot: an auto-totem, or a refill after Q. Changes only the recorder's own state, never an inventory.
+ * the slot: an auto-totem. Drops are handled by {@link DropListener}. Changes only the recorder's own state, never
+ * an inventory.
  */
 public final class DiscardListener implements Listener {
 
@@ -28,12 +28,6 @@ public final class DiscardListener implements Listener {
 
     public DiscardListener(CheckRecorder recorder) {
         this.recorder = recorder;
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDrop(PlayerDropItemEvent event) {
-        Player player = event.getPlayer();
-        recorder.discard(player, player.getInventory().getHeldItemSlot());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

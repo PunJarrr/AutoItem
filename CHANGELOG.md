@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Dropping (`triggers.drop`, off by default): pressing Q on your last item, or Ctrl+Q on the whole stack, refills the slot with the same item from your inventory. Dropping from the inventory screen, or one item out of a bigger stack, never refills.
+
 ## [1.0.0] - 2026-12-03
 
 First release.

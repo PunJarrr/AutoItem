@@ -44,6 +44,7 @@ public record PluginConfig(int configVersion, boolean enabled, Set<Trigger> trig
     public static PluginConfig defaults() {
         Set<Trigger> triggers = EnumSet.allOf(Trigger.class);
         triggers.remove(Trigger.TOOL_BREAK);
+        triggers.remove(Trigger.DROP);
         return new PluginConfig(CURRENT_CONFIG_VERSION, true, triggers, true, Set.of(), Set.of(),
                 defaultRemainders(), Set.of(),
                 new Feedback(true, "minecraft:entity.item.pickup", 0.3f, 1.4f, true),

@@ -19,6 +19,7 @@ triggers:
   right-click: true      # spawn eggs, boats, bone meal, fireworks, item frames, feeding animals...
   bows: true             # last arrow or rocket in the hand opposite a bow or crossbow
   tool-break: false      # replace a broken tool with the same tool
+  drop: false            # dropping the last item with Q, or the whole stack with Ctrl+Q
 
 sources:
   # Also take refills from the hotbar (the main inventory is always used first).

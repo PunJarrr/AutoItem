@@ -8,7 +8,8 @@ public enum Trigger {
     THROWABLES("throwables"),
     RIGHT_CLICK("right-click"),
     BOWS("bows"),
-    TOOL_BREAK("tool-break");
+    TOOL_BREAK("tool-break"),
+    DROP("drop");
 
     private final String configKey;
 

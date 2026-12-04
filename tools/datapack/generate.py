@@ -63,6 +63,26 @@ t("g9", "G9 tool break (needs tool-break: true)", [
     "setblock ^ ^ ^2 minecraft:stone"],
   "Set tool-break: true in plugins/AutoItem/config.yml and /autoitem reload first. Then mine the stone in front of you.",
   [("if", "hotbar.0", "minecraft:diamond_pickaxe"), ("unless", "inventory.0", "*")])
+t("g11c", "G11c drop last item (needs drop: true)", [
+    "item replace entity @s hotbar.0 with minecraft:cobblestone 1",
+    "item replace entity @s inventory.0 with minecraft:cobblestone 64"],
+  "Set drop: true in plugins/AutoItem/config.yml and /autoitem reload first. Then press Q with slot 1 selected.",
+  [("if", "hotbar.0", "minecraft:cobblestone"), ("unless", "inventory.0", "*")])
+t("g11d", "G11d Ctrl+Q whole stack (needs drop: true)", [
+    "item replace entity @s hotbar.0 with minecraft:torch 40",
+    "item replace entity @s inventory.0 with minecraft:torch 64"],
+  "With drop: true, drop the whole stack (Ctrl+Q; Cmd+Q on a Mac) with slot 1 selected.",
+  [("if", "hotbar.0", "minecraft:torch"), ("unless", "inventory.0", "*")])
+t("g11e", "G11e Q one from a stack: no refill", [
+    "item replace entity @s hotbar.0 with minecraft:cobblestone 10",
+    "item replace entity @s inventory.0 with minecraft:cobblestone 64"],
+  "With drop: true, press Q once with slot 1 selected. Check right away, before you pick the item back up.",
+  [("count", "minecraft:cobblestone", 73)])
+t("g11f", "G11f drop from the inventory screen: no refill", [
+    "item replace entity @s hotbar.0 with minecraft:cobblestone 1",
+    "item replace entity @s inventory.0 with minecraft:cobblestone 64"],
+  "With drop: true, open your inventory (E), hover slot 1 of the hotbar row and press Q. Close it and check right away.",
+  [("unless", "hotbar.0", "*"), ("if", "inventory.0", "minecraft:cobblestone")])
 t("g12", "G12 toggled off: no refill", [
     "item replace entity @s hotbar.0 with minecraft:cobblestone 1",
     "item replace entity @s inventory.0 with minecraft:cobblestone 64"],

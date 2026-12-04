@@ -30,6 +30,12 @@ public final class CheckRecorder {
     private final RefillTask task;
     /** One batch per player, only touched from that player's owning thread. Concurrent for Folia hand-offs. */
     private final Map<UUID, Batch> batches = new ConcurrentHashMap<>();
+    /**
+     * The player's tick count ({@code getTicksLived()}) at their last inventory action: a click, drag, pick block,
+     * trade or recipe-book move. A drop in that same tick came from the inventory screen (or the cursor), not
+     * the hand. Only touched by the player's owning thread; removed when they quit.
+     */
+    private final Map<UUID, Integer> inventoryActionTick = new ConcurrentHashMap<>();
     /** Set on plugin disable. A re-enable builds a new recorder, so this one never opens again. */
     private volatile boolean closed;
 
@@ -83,12 +89,58 @@ public final class CheckRecorder {
         }
     }
 
-    /** Forgets all of this tick's pending checks for a player (an inventory click or drag). */
+    /**
+     * Forgets all of this tick's pending checks for a player (an inventory click or drag, pick block, a trade,
+     * the recipe book), and remembers the tick so a drop it causes isn't taken for a drop from the hand.
+     */
     public void discardAll(Player player) {
+        inventoryActionTick.put(player.getUniqueId(), player.getTicksLived());
         Batch batch = batches.get(player.getUniqueId());
         if (batch != null) {
             batch.clear();
         }
+    }
+
+    /**
+     * A drop ({@code PlayerDropItemEvent}). Unlike every other trigger it fires after vanilla took the item out of
+     * the held slot (Paper 1.21 to 26.3 and Folia), so "the last one" means the held slot is empty now, and the
+     * snapshot is the dropped stack: one item for Q, the whole stack for Ctrl+Q (SPEC §4.1).
+     *
+     * <p>Records a {@link Trigger#DROP} check only when the held slot is empty and no inventory action happened
+     * for this player in this tick (a drop from the inventory screen or the cursor fires the same event right
+     * after its click). Otherwise it discards the held slot's pending check, as before the drop trigger: Q of
+     * one item from a stack, or a drop caused by a click. Drops when the inventory is full ({@code /give}, a
+     * crafting grid closing) can't match, because then the held slot isn't empty. Records even when the trigger
+     * is off, so that switch also suppresses a right-click check for the same item (see {@link #recordSlot}).
+     */
+    public void recordDrop(Player player, @Nullable ItemStack dropped) {
+        int slot = player.getInventory().getHeldItemSlot();
+        Integer actionTick = inventoryActionTick.get(player.getUniqueId());
+        ItemStack live = player.getInventory().getItem(slot);
+        boolean fromHand = (actionTick == null || actionTick != player.getTicksLived())
+                && (live == null || live.isEmpty());
+        if (!fromHand || dropped == null || dropped.isEmpty()) {
+            discard(player, slot);
+            return;
+        }
+        RefillSettings settings = config.settings();
+        PlayerState state = states.of(player);
+        if (!Gates.allows(state, settings)) {
+            discard(player, slot);
+            return;
+        }
+        BukkitItemView snapshot = BukkitItemView.of(dropped);
+        if (snapshot == null) {
+            discard(player, slot);
+            return;
+        }
+        enqueue(player, new Check(slot, snapshot, Set.of(), EnumSet.of(Trigger.DROP), state.worldId(),
+                state.gameMode()));
+    }
+
+    /** Forgets everything kept for a player who left. */
+    public void forget(Player player) {
+        inventoryActionTick.remove(player.getUniqueId());
     }
 
     /**
@@ -158,6 +210,7 @@ public final class CheckRecorder {
     public void clear() {
         closed = true;
         batches.clear();
+        inventoryActionTick.clear();
     }
 
     /** Players with checks waiting for their task. For tests. */
