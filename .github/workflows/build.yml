@@ -5,12 +5,20 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  # Actions → Build → Run workflow: upload an already released version (its GitHub release jar) to
+  # Modrinth and Hangar, e.g. after creating the projects or when an upload failed.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to upload, without the v (e.g. 1.0.0)
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,5 +75,21 @@ jobs:
           path: dist
       - run: python3 .github/scripts/publish.py upload "dist/AutoItem-${GITHUB_REF_NAME#v}.jar" "${GITHUB_REF_NAME#v}"
         env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
+
+  publish-existing:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the jar from the GitHub release
+        run: gh release download "v${VERSION}" --pattern "AutoItem-${VERSION}.jar" --dir dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+      - run: python3 .github/scripts/publish.py upload "dist/AutoItem-${VERSION}.jar" "${VERSION}"
+        env:
+          VERSION: ${{ inputs.version }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
